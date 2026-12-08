@@ -29,9 +29,11 @@ jobs:
           git -c user.name=ci -c user.email=ci@localhost commit -qm "WritMap $VERSION"
           git -c user.name=ci -c user.email=ci@localhost tag -a "$VERSION" -m "WritMap $VERSION"
           echo "ADDON_DIR=$RUNNER_TEMP/WritMap" >> "$GITHUB_ENV"
-      - uses: BigWigsMods/packager@v2
-        with:
-          args: -t ${{ env.ADDON_DIR }} -g forever -r ${{ github.workspace }}/.release
+      # BigWigs packager, run directly so it treats the staged tag as this build's release.
+      - name: Package (and upload to CurseForge when configured)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/release.sh" https://raw.githubusercontent.com/BigWigsMods/packager/v2/release.sh
+          GITHUB_REF="refs/tags/$(git -C "$ADDON_DIR" describe --tags)" bash "$RUNNER_TEMP/release.sh" -t "$ADDON_DIR" -g forever -r "$GITHUB_WORKSPACE/.release"
       - uses: actions/upload-artifact@v4
         with:
           name: WritMap
