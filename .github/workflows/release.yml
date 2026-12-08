@@ -24,9 +24,10 @@ jobs:
           cp -r addon/WritMap/. "$RUNNER_TEMP/WritMap/"
           cd "$RUNNER_TEMP/WritMap"
           git init -q -b main
+          export GIT_AUTHOR_DATE="$(date -u -d '-5 minutes' +%Y-%m-%dT%H:%M:%SZ)" GIT_COMMITTER_DATE="$(date -u -d '-5 minutes' +%Y-%m-%dT%H:%M:%SZ)"
           git -c user.name=ci -c user.email=ci@localhost add -A
           git -c user.name=ci -c user.email=ci@localhost commit -qm "WritMap $VERSION"
-          git tag "$VERSION"
+          git -c user.name=ci -c user.email=ci@localhost tag -a "$VERSION" -m "WritMap $VERSION"
           echo "ADDON_DIR=$RUNNER_TEMP/WritMap" >> "$GITHUB_ENV"
       - uses: BigWigsMods/packager@v2
         with:
