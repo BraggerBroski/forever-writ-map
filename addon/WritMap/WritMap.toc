@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: |cffffd100Writ Map|r
+## Notes: Craftsman's Writ hand-ins, prices from TSM/Auctionator, auction house shopping list and turn-in routes for WoW Forever.
+## Author: Connor
+## Version: 0.1.0
+## SavedVariables: WritMapDB
+## OptionalDeps: TradeSkillMaster, Auctionator, TomTom
+
+Data.lua
+Core.lua
+Shop.lua
+UI.lua
