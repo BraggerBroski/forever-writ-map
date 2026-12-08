@@ -3,6 +3,7 @@
 ## Notes: Craftsman's Writ hand-ins, prices from TSM/Auctionator, auction house shopping list and turn-in routes for WoW Forever.
 ## Author: Connor
 ## Version: @project-version@
+## X-Curse-Project-ID: 1861577
 ## SavedVariables: WritMapDB
 ## OptionalDeps: TradeSkillMaster, Auctionator, TomTom
 
