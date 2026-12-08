@@ -1,0 +1,25 @@
+name: Package and release the WritMap addon
+
+# Push a tag like v0.1.1 to build WritMap.zip, publish it as a GitHub release,
+# and upload it to CurseForge (once the CF_API_TOKEN secret and project ID are set).
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: BigWigsMods/packager@v2
+        with:
+          args: -t addon/WritMap -g forever
