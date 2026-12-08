@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Forever Writ Map</title>
-<meta name="claude:search" content="An interactive map of Craftsman's Writ turn-ins for WoW Forever. Filter by profession and tier, click a zone or pin to see the hand-in NPC, coordinates and items, copy a /way command, tick off writs done today, load TradeSkillMaster auction prices by region, ruleset and faction to see writ and item costs and gold per reputation, and zoom and pan the world chart or drop in your own zone map image. Drawn as a stylised fantasy chart of Kalimdor and the Eastern Kingdoms, with a full searchable writ list.">
+<meta name="claude:search" content="An interactive map of Craftsman's Writ turn-ins for WoW Forever. Filter by profession and tier, click a zone or pin to see the hand-in NPC, coordinates and items, copy a /way command, tick off writs done today, load TradeSkillMaster auction prices by region, ruleset and faction to see writ and item costs and gold per reputation, and zoom and pan the world chart or drop in your own zone map image. Drawn in a dark gold-trimmed game-interface style with profession icons and green, blue and purple tier colours, as a stylised fantasy chart of Kalimdor and the Eastern Kingdoms, with a full searchable writ list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday: a player's planning tool, calm and exact
    IDEA a cartographer's sea chart of the two continents, pinned like a quartermaster's order board
    PICTURE stylised world chart with zone blobs, profession-coloured pins placed by real zone coordinates
-   COLOUR deep teal sea as the page ground, parchment land and panels, five profession colours, gold for Artisan
+   COLOUR WoW interface at night: near-black leather ground, gold-trimmed dark frames, parchment map, item-quality green/blue/purple for tiers
    TYPE Cinzel for titles and zone names, Alegreya Sans for text
    LAYOUT laptop: filters bar, chart left with zone detail panel right, list below; phone: title, chart (pinch to zoom), panel, list */
-:root{color-scheme:light dark;--sea:light-dark(#1d5960,#0a2326);--sea2:light-dark(#174a50,#071b1d);--land:light-dark(#f2e7c9,#3b3427);--land2:light-dark(#e6d6ab,#2f291e);--edge:light-dark(#9c7a45,#7d6a4a);--ink:light-dark(#2a2117,#efe6cf);--mute:light-dark(#6b5c45,#b3a589);--panel:light-dark(#fbf5e4,#252017);--on-sea:#eef4ef;--gold:#c9a227;--A:#2f8a3e;--B:#5a6b7c;--E:#d26a12;--L:#8d4d22;--T:#8a3fa8}
+:root{color-scheme:dark;--sea:#0e0a06;--sea2:#0f2b33;--land:#ead9a7;--land2:#d9c48c;--edge:#8a6a32;--ink:#2a1c0d;--mute:#b9a67e;--panel:#1b140c;--text:#f1e6cc;--on-sea:#f1e6cc;--gold:#ffd100;--frame:#c8a04a;--tJ:#1eff00;--tE:#2f8fff;--tA:#b04cf2;--tile:#140e08}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -26,7 +26,8 @@ header h1{font-size:clamp(28px,4vw,44px);font-weight:800}
 header p{margin:4px 0 0;color:#cfe0da;max-width:64ch}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 14px}
 .chip{font:600 15px "Alegreya Sans",sans-serif;min-height:40px;padding:6px 14px;border-radius:20px;border:2px solid #ffffff55;background:transparent;color:var(--on-sea);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
-.chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.chip i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.ic{width:18px;height:18px;flex:none;color:var(--text);vertical-align:-3px}
 .chip[aria-pressed=true]{background:var(--land);color:var(--ink);border-color:var(--land)}
 .chip:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .sep{width:1px;height:28px;background:#ffffff44;margin:0 4px}
@@ -54,7 +55,7 @@ header p{margin:4px 0 0;color:#cfe0da;max-width:64ch}
 .npc b{font-size:17px}
 .co{color:var(--mute);font-size:15px;white-space:nowrap}
 .items{grid-column:2;display:flex;flex-direction:column;gap:3px}
-.it{display:flex;gap:8px;align-items:baseline;font-size:15px}
+.it{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:15px}
 .dot{width:10px;height:10px;border-radius:50%;flex:none;transform:translateY(1px)}
 .tier{font-size:13px;padding:0 7px;border-radius:10px;border:1px solid var(--edge);white-space:nowrap}
 .tier.A{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 25%,transparent)}
@@ -100,9 +101,60 @@ svg text{font-family:Cinzel,Georgia,serif}
 @media(prefers-reduced-motion:no-preference){.pin{transition:transform .15s}.pin:hover{transform:scale(1.25)}}
 @media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}.panel{max-height:none}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--edge)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute)}.sep{display:none}}
+/* WoW theme overrides */
+body{background:radial-gradient(ellipse at 50% -10%,#3a2712 0%,#16100a 45%,#0b0805 100%) fixed;color:var(--text)}
+header h1{color:var(--gold);text-shadow:0 2px 0 #000,0 0 18px #ffb40033}
+header p,#pst,.foot{color:#cdbb92}
+#pst b{color:var(--gold)}
+.foot a,#pst a{color:var(--gold)!important}
+.chip{border:1px solid #6b5020;background:linear-gradient(#2a1d10,#160f08);color:#cdbb92;border-radius:6px;box-shadow:inset 0 1px 0 #ffffff12}
+.chip[aria-pressed=true]{background:linear-gradient(#5a3d14,#2a1b0b);color:var(--gold);border-color:var(--frame);box-shadow:inset 0 1px 0 #ffe08a33,0 0 0 1px #000}
+.chip[aria-pressed=true] .ic{color:var(--gold)}
+.chip:hover{border-color:var(--frame)}
+#q{border-radius:6px;border:1px solid #6b5020;background:#0b0805;color:var(--text)}
+.sep{background:#6b5020}
+.frame,.panel,.list,.prices,.chart{border:2px solid #5a4219;box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #c8a04a44,0 6px 18px #0009;border-radius:8px}
+.panel,.list{background:linear-gradient(#21180e,#150f08);color:var(--text)}
+.panel h2,.list h2,.list h3{color:var(--gold);text-shadow:0 1px 0 #000}
+.prices{background:linear-gradient(#21180e,#150f08);color:var(--text)}
+.prices select{background:#0b0805;color:var(--text);border:1px solid var(--frame);border-radius:6px}
+.pbtn{background:linear-gradient(#8a1c12,#4e0c07);border:1px solid var(--frame);color:var(--gold);border-radius:6px;text-shadow:0 1px 0 #000}
+.pbtn.ghost{background:linear-gradient(#2a1d10,#160f08);color:var(--gold)}
+.zc button{background:linear-gradient(#2a1d10,#160f08);color:var(--gold);border:1px solid var(--frame);border-radius:6px}
+.copy,.own label,.own button{color:var(--gold);border:1px solid #6b5020;background:#0b0805;border-radius:6px}
+.copy:hover,.own label:hover{background:#2a1d10}
+.num{background:var(--gold);color:#1a1206}
+.npc{border-top-color:#5a421966}
+.npc.sel{background:#ffd1000f;box-shadow:inset 3px 0 0 var(--gold)}
+.npc b{color:var(--gold)}
+.it .nm{font-weight:700}
+.q-J{color:var(--tJ)}.q-E{color:var(--tE)}.q-A{color:var(--tA)}
+.tier{border-color:currentColor;background:#0006}
+.tier.J{color:var(--tJ)}.tier.E{color:var(--tE)}.tier.A{color:var(--tA);border-color:currentColor;background:#0006}
+.facts{color:var(--text)}
+.facts div{border-top:2px solid #6b5020}
+.facts strong{color:var(--gold)}
+.facts span{color:#cdbb92}
+th{color:#cdbb92;border-bottom-color:var(--frame)}
+td{border-bottom-color:#5a421955}
+td button.z{text-decoration-color:var(--frame)}
+.zfig{border:2px solid #5a4219;box-shadow:inset 0 0 0 1px #000}
+.hint{color:#cdbb92}
+.unk .flag{color:#8f7f5e}
+input[type=checkbox]{accent-color:#d4a017}
+#sort{background:#0b0805!important;color:var(--text)!important;border:1px solid var(--frame)!important;border-radius:6px!important}
+.prof{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+@media(max-width:600px){.stack tr{border-bottom-color:#5a4219}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="ic-A" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5h6M10 2.5v6.2L4.6 18.6A2 2 0 0 0 6.4 21.5h11.2a2 2 0 0 0 1.8-2.9L14 8.7V2.5"/><path d="M7 15.5h10" /><circle cx="10.5" cy="18" r=".6" fill="currentColor"/><circle cx="14" cy="17.5" r=".9" fill="currentColor"/></symbol>
+<symbol id="ic-B" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8.5h14c1.5 0 3-.8 4-2-.2 3.6-2.6 5.5-6 5.5H11"/><path d="M5.5 8.5c0 2.2 1.4 3.5 3.5 3.5v3.5M8 21.5h9M9.5 15.5h5v6M9.5 15.5v6"/></symbol>
+<symbol id="ic-E" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+<symbol id="ic-L" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3c2 1.2 4 1.2 6 0 2 1.2 4 1.2 6 0l-.8 4.5L20.5 10l-3 2.5 1 6.5c-2-1.2-4.5-1.2-6.5 0-2-1.2-4.5-1.2-6.5 0l1-6.5-3-2.5 3.3-2.5z"/><path d="M9 9.5l1.5 1.5M14.5 13l1 1" stroke-dasharray="1 2.2"/></symbol>
+<symbol id="ic-T" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9M6 20.5h9M7.5 3.5v17M13.5 3.5v17"/><path d="M7.5 8l6 2M7.5 12l6 2M7.5 16l6-2"/><path d="M13.5 6.5c3 0 5 1 5 3.5s-2 2.5-2 4.5 1.5 3 3 3"/></symbol>
+</defs></svg>
 <div class="wrap">
 <header>
   <div><h1>Forever Writ Map</h1>
@@ -266,7 +318,10 @@ const npcItems=i=>W.filter(w=>w.h===i&&vis(w));
 function blob(x,y,w,h,seed){let s=seed;const r=()=>(s=s*16807%2147483647)/2147483647;const n=18,pts=[];for(let k=0;k<n;k++){const a=k/n*2*Math.PI,c=Math.cos(a),si=Math.sin(a);const e=.28,px=Math.sign(c)*Math.abs(c)**e,py=Math.sign(si)*Math.abs(si)**e;const j=.93+r()*.1;pts.push([x+w/2+px*w/2*j,y+h/2+py*h/2*j])}
 let d="";for(let k=0;k<n;k++){const a=pts[k],b=pts[(k+1)%n],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];d+=(k?"":"M"+((pts[n-1][0]+a[0])/2).toFixed(1)+","+((pts[n-1][1]+a[1])/2).toFixed(1))+"Q"+a[0].toFixed(1)+","+a[1].toFixed(1)+" "+m[0].toFixed(1)+","+m[1].toFixed(1)}return d+"Z"}
 function wedges(cx,cy,r,ps,ring){if(ps.length===1)return`<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--${ps[0]})" stroke="${ring}" stroke-width="2"/>`;let o="";ps.forEach((p,k)=>{const a0=k/ps.length*2*Math.PI-Math.PI/2,a1=(k+1)/ps.length*2*Math.PI-Math.PI/2;o+=`<path d="M${cx},${cy}L${(cx+r*Math.cos(a0)).toFixed(2)},${(cy+r*Math.sin(a0)).toFixed(2)}A${r},${r} 0 0 1 ${(cx+r*Math.cos(a1)).toFixed(2)},${(cy+r*Math.sin(a1)).toFixed(2)}Z" fill="var(--${p})"/>`});return o+`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${ring}" stroke-width="2"/>`}
-const ringOf=t=>t==="A"?"var(--gold)":"var(--panel)";const rad={J:5,E:6.5,A:8};
+const ringOf=t=>`var(--t${t})`;
+const ico=(p,cls="ic")=>`<svg class="${cls}" aria-hidden="true"><use href="#ic-${p}"/></svg>`;
+function tile(cx,cy,s,ps,t,sw){const h=s/2,ex=ps.length>1?`<circle cx="${(cx+h).toFixed(2)}" cy="${(cy-h).toFixed(2)}" r="${(s*.28).toFixed(2)}" fill="var(--gold)" stroke="#000" stroke-width="${(sw*.5).toFixed(2)}"/><text x="${(cx+h).toFixed(2)}" y="${(cy-h+s*.1).toFixed(2)}" text-anchor="middle" font-size="${(s*.34).toFixed(2)}" font-weight="800" fill="#1a1206" font-family="Alegreya Sans,sans-serif">${ps.length}</text>`:"";
+return`<rect x="${(cx-h).toFixed(2)}" y="${(cy-h).toFixed(2)}" width="${s}" height="${s}" rx="${(s*.18).toFixed(2)}" fill="var(--tile)" stroke="${ringOf(t)}" stroke-width="${sw}"/><use href="#ic-${ps[0]}" x="${(cx-h*.72).toFixed(2)}" y="${(cy-h*.72).toFixed(2)}" width="${(s*.72).toFixed(2)}" height="${(s*.72).toFixed(2)}" color="#f1e6cc"/>${ex}`}const rad={J:5,E:6.5,A:8};
 const V={x:0,y:0,w:1000,h:650};
 function drawWorld(){const K=1000/V.w,pk=K**.7,fk=K**.6;let land="",zones="",pins="",names="";
 Z.forEach((z,k)=>{const d=blob(z[1],z[2],z[3],z[4],k*977+13);land+=`<path d="${d}" fill="var(--land)" stroke="var(--land)" stroke-width="34" stroke-linejoin="round"/>`;
@@ -274,32 +329,32 @@ const n=W.filter(w=>w.zone===z[0]&&vis(w)).length;
 zones+=`<g class="zone${S.zone===z[0]?" on":""}" data-z="${esc(z[0])}" role="button" tabindex="${z[5]?-1:0}" aria-label="${esc(z[0])}, ${n} writs"><path class="zb" vector-effect="non-scaling-stroke" d="${d}" fill="${z[5]?"var(--land2)":"var(--land)"}" stroke="var(--edge)" stroke-width="1.2" stroke-dasharray="${z[5]?"3 3":"none"}"/>
 <text x="${z[1]+z[3]/2}" y="${z[2]+z[4]+(z[0]==="Stranglethorn Vale"?-6:-6)}" text-anchor="middle" font-size="${((z[3]<80?10:11.5)/fk).toFixed(2)}" font-weight="600" fill="${z[5]?"var(--mute)":"var(--ink)"}" paint-order="stroke" stroke="var(--land)" stroke-width="${(3/fk).toFixed(2)}">${esc(SH[z[0]]||z[0])}${n?` · ${n}`:""}</text></g>`});
 H.forEach((h,i)=>{const z=ZM[h[0]];if(!z||h[2]==null)return;const it=npcItems(i);if(!it.length)return;const ps=[...new Set(it.map(w=>w.p))];const cx=+(z[1]+h[2]/100*z[3]).toFixed(1),cy=+(z[2]+h[3]/100*(z[4]-12)).toFixed(1);
-pins+=`<g class="pin" data-z="${esc(h[0])}" data-i="${i}" style="transform-origin:${cx}px ${cy}px;cursor:pointer"><title>${esc(h[1])}: ${esc(it.map(w=>w.item).join(", "))}</title>${wedges(cx,cy,+(rad[h[5]]/pk).toFixed(2),ps,ringOf(h[5])).replaceAll('stroke-width="2"',`stroke-width="${(2/pk).toFixed(2)}"`)}</g>`;
-if(K>=2.4)names+=`<text x="${(cx+(rad[h[5]]+3)/pk).toFixed(1)}" y="${(cy+3.5/K).toFixed(1)}" font-size="${(11/K).toFixed(2)}" font-family="Alegreya Sans,sans-serif" font-weight="700" fill="var(--ink)" paint-order="stroke" stroke="var(--land)" stroke-width="${(3/K).toFixed(2)}" pointer-events="none">${esc(h[1])}</text>`});
+pins+=`<g class="pin" data-z="${esc(h[0])}" data-i="${i}" style="transform-origin:${cx}px ${cy}px;cursor:pointer"><title>${esc(h[1])}: ${esc(it.map(w=>w.item).join(", "))}</title>${tile(cx,cy,+(15/pk).toFixed(2),ps,h[5],+(2/pk).toFixed(2))}</g>`;
+if(K>=2.4)names+=`<text x="${(cx+(7.5+5)/pk).toFixed(1)}" y="${(cy+3.5/K).toFixed(1)}" font-size="${(11/K).toFixed(2)}" font-family="Alegreya Sans,sans-serif" font-weight="700" fill="var(--ink)" paint-order="stroke" stroke="var(--land)" stroke-width="${(3/K).toFixed(2)}" pointer-events="none">${esc(h[1])}</text>`});
 document.getElementById("cv").innerHTML=`<svg id="wsv" viewBox="${V.x} ${V.y} ${V.w} ${V.h}" role="img" aria-label="Schematic chart of Kalimdor and the Eastern Kingdoms with writ hand-in pins">
 <defs><pattern id="wv" width="26" height="14" patternUnits="userSpaceOnUse"><path d="M0 10q6.5-6 13 0t13 0" fill="none" stroke="#ffffff14" stroke-width="1.2"/></pattern></defs>
 <rect x="-500" y="-500" width="2000" height="1650" fill="url(#wv)"/>
 <g opacity=".35" transform="translate(5,6)">${land.replaceAll("var(--land)","#00000055")}</g>${land}${zones}${pins}${names}
 <text x="236" y="640" text-anchor="middle" font-size="22" font-weight="800" fill="#ffffff66" letter-spacing="6">KALIMDOR</text>
 <text x="740" y="14" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff66" letter-spacing="5">EASTERN KINGDOMS</text>
-<text x="506" y="504" text-anchor="middle" font-size="10" fill="#ffffffaa">new zone, placed schematically</text>
+<text x="506" y="504" text-anchor="middle" font-size="${(10/K).toFixed(2)}" fill="#ffffffaa">new zone, placed schematically</text>
 <g transform="translate(930,600)" fill="none" stroke="#ffffff66"><circle r="22"/><path d="M0-30V30M-30 0H30"/><text y="-34" text-anchor="middle" fill="#ffffffaa" stroke="none" font-size="12">N</text></g></svg>`}
 function drawPanel(){const z=S.zone,el=document.getElementById("panel");const hs=H.map((h,i)=>[h,i]).filter(([h,i])=>h[0]===z&&npcItems(i).length);
 const pinned=hs.filter(([h])=>h[2]!=null);let x0=0,x1=100,y0=0,y1=100;const img=getImg(z);
 if(pinned.length&&!img){const xs=pinned.map(([h])=>h[2]),ys=pinned.map(([h])=>h[3]);const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;const span=Math.min(100,Math.max(6,Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))*1.5);x0=Math.max(0,Math.min(100-span,cx-span/2));y0=Math.max(0,Math.min(100-span,cy-span/2));x1=x0+span;y1=y0+span}
-const sx=v=>(v-x0)/(x1-x0)*100,sy=v=>(v-y0)/(y1-y0)*100;const step=(x1-x0)>50?10:(x1-x0)>20?5:1;let grid="";for(let g=Math.ceil(x0/step)*step;g<=x1;g+=step){grid+=`<line x1="${sx(g)}" x2="${sx(g)}" y1="0" y2="100" stroke="var(--edge)" stroke-width=".15"/><text x="${sx(g)+.6}" y="3.2" font-size="2.6" fill="var(--mute)">${g}</text>`}for(let g=Math.ceil(y0/step)*step;g<=y1;g+=step){grid+=`<line y1="${sy(g)}" y2="${sy(g)}" x1="0" x2="100" stroke="var(--edge)" stroke-width=".15"/><text y="${sy(g)-.6}" x="1" font-size="2.6" fill="var(--mute)">${g}</text>`}
-let pins="";let num=0;const nums={};hs.forEach(([h,i])=>{if(h[2]==null)return;nums[i]=++num;const ps=[...new Set(npcItems(i).map(w=>w.p))];pins+=`<g class="pin" data-i="${i}" style="cursor:pointer">${wedges(sx(h[2]),sy(h[3]),3.2,ps,ringOf(h[5])).replaceAll('stroke-width="2"','stroke-width=".7"')}<text x="${sx(h[2])+4}" y="${sy(h[3])+1.2}" font-size="3.4" font-weight="800" fill="var(--ink)" paint-order="stroke" stroke="var(--land)" stroke-width="1">${num}</text></g>`});
+const sx=v=>(v-x0)/(x1-x0)*100,sy=v=>(v-y0)/(y1-y0)*100;const step=(x1-x0)>50?10:(x1-x0)>20?5:1;let grid="";for(let g=Math.ceil(x0/step)*step;g<=x1;g+=step){grid+=`<line x1="${sx(g)}" x2="${sx(g)}" y1="0" y2="100" stroke="var(--edge)" stroke-width=".15"/><text x="${sx(g)+.6}" y="3.2" font-size="2.6" fill="#6b5430">${g}</text>`}for(let g=Math.ceil(y0/step)*step;g<=y1;g+=step){grid+=`<line y1="${sy(g)}" y2="${sy(g)}" x1="0" x2="100" stroke="var(--edge)" stroke-width=".15"/><text y="${sy(g)-.6}" x="1" font-size="2.6" fill="#6b5430">${g}</text>`}
+let pins="";let num=0;const nums={};hs.forEach(([h,i])=>{if(h[2]==null)return;nums[i]=++num;const ps=[...new Set(npcItems(i).map(w=>w.p))];pins+=`<g class="pin" data-i="${i}" style="cursor:pointer">${tile(sx(h[2]),sy(h[3]),6,ps,h[5],.7)}<text x="${sx(h[2])+4.6}" y="${sy(h[3])+1.2}" font-size="3.4" font-weight="800" fill="var(--ink)" paint-order="stroke" stroke="var(--land)" stroke-width="1">${num}</text></g>`});
 const rows=hs.map(([h,i])=>{const it=npcItems(i);const co=h[2]==null?"spot not recorded":(h[4]==="a"?"about ":"")+h[2].toFixed(1)+", "+h[3].toFixed(1);
 return`<div class="npc${S.npc===i?" sel":""}" id="n${i}"><span class="num">${nums[i]||"?"}</span><div><b>${esc(h[1])}</b> <span class="co">${esc(co)}</span>${h[7]?`<div class="flag">${esc(h[7])}</div>`:""}${h[4]==="u"?`<div class="flag">Unverified: from one player comment</div>`:""}</div>
-<div class="items">${it.map(w=>`<div class="it"><span class="dot" style="background:var(--${w.p})"></span><span>${esc(w.item)}</span><span class="tier ${w.tier}">${TN[w.tier]}</span>${priced()?`<span class="pz">${esc(pz(w))}</span>`:""}</div>`).join("")}</div>
+<div class="items">${it.map(w=>`<div class="it">${ico(w.p)}<span class="nm q-${w.tier}">${esc(w.item)}</span><span class="tier ${w.tier}">${TN[w.tier]}</span>${priced()?`<span class="pz">${esc(pz(w))}</span>`:""}</div>`).join("")}</div>
 ${h[2]!=null?`<button class="copy" data-way="/way ${esc(z)} ${h[2]} ${h[3]} ${esc(h[1])}">Copy /way</button>`:""}</div>`}).join("");
 el.innerHTML=`<h2>${esc(z)}</h2><p class="sub">${hs.reduce((a,[h,i])=>a+npcItems(i).length,0)} writs · ${hs.length} hand-ins${pinned.length&&x1-x0<100?" · zoomed to the hand-in area":""}</p>
 ${pinned.length||img?`<div class="zfig"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Zone coordinate grid">${img?`<image href="${esc(img)}" x="0" y="0" width="100" height="100" preserveAspectRatio="none"/>`:""}${grid}${pins}</svg></div>`:""}
 <div class="own"><label>${img?"Replace":"Use"} my own zone map<input type="file" accept="image/*" id="ownimg"></label>${img?`<button id="rmimg">Remove</button>`:`<span>Crop a screenshot to the zone map's edges and pins line up at their coordinates.</span>`}</div>
 ${rows||`<p class="empty">No writs here match your filters.</p>`}`}
 function drawList(){const so=document.getElementById("sort").value,big=1e15;const key=w=>{const c=cost(w);return so==="rep"?(c.t==null?big:c.t/REP[w.tier]):(c.t==null?big:c.t)};const rows=W.filter(vis).sort((a,b)=>(so!=="tier"&&priced()?key(a)-key(b):0)||"JEA".indexOf(a.tier)-"JEA".indexOf(b.tier)||a.p.localeCompare(b.p)||a.item.localeCompare(b.item));
-document.getElementById("rows").innerHTML=rows.map(w=>`<tr class="${done[w.id]?"done":""}"><td data-l="Done"><input type="checkbox" data-id="${esc(w.id)}" ${done[w.id]?"checked":""} aria-label="Done today: ${esc(w.item)}"></td><td data-l="Item">${(()=>{const r=PR&&PR[norm(w.item)];return r&&r[2]!=null&&PMETA.src==="umbral"?`<a href="${UMB}/forever/item/${encodeURIComponent(r[2])}" target="_blank" rel="noopener" style="color:inherit">${esc(w.item)}</a>`:esc(w.item)})()}</td><td data-l="Profession"><span class="dot" style="display:inline-block;background:var(--${w.p})"></span> ${P[w.p]}</td><td data-l="Tier">${TN[w.tier]}</td><td data-l="Hand-in">${esc(w.npc)}${w.f==="u"?" (unverified)":""}</td><td data-l="Zone"><button class="z" data-z="${esc(w.zone)}" data-i="${w.h}">${esc(w.zone)}</button></td><td data-l="Coords" style="white-space:nowrap">${w.x==null?"–":(w.f==="a"?"~":"")+w.x+", "+w.y}</td>${(c=>`<td data-l="Writ" class="money">${gold(c.w)}</td><td data-l="Item" class="money">${gold(c.i)}</td><td data-l="Total" class="money">${gold(c.t)}</td><td data-l="Per 100 rep" class="money">${c.t==null?"–":gold(Math.round(c.t/REP[w.tier]*100))}</td>`)(cost(w))}</tr>`).join("")||`<tr><td colspan="11" class="empty">Nothing matches.</td></tr>`;
-document.getElementById("unk").innerHTML=Object.entries(UNK).filter(([p])=>S.p.has(p)&&S.t.has("A")).flatMap(([p,a])=>a.filter(i=>!S.q||i.toLowerCase().includes(S.q)).map(i=>`<li><span class="dot" style="display:inline-block;background:var(--${p})"></span> ${esc(i)} <span class="flag">${P[p]}</span></li>`)).join("")||"<li class='flag'>None for these filters</li>"}
+document.getElementById("rows").innerHTML=rows.map(w=>`<tr class="${done[w.id]?"done":""}"><td data-l="Done"><input type="checkbox" data-id="${esc(w.id)}" ${done[w.id]?"checked":""} aria-label="Done today: ${esc(w.item)}"></td><td data-l="Item" class="q-${w.tier}" style="font-weight:700">${(()=>{const r=PR&&PR[norm(w.item)];return r&&r[2]!=null&&PMETA.src==="umbral"?`<a href="${UMB}/forever/item/${encodeURIComponent(r[2])}" target="_blank" rel="noopener" style="color:inherit">${esc(w.item)}</a>`:esc(w.item)})()}</td><td data-l="Profession"><span class="prof">${ico(w.p)} ${P[w.p]}</span></td><td data-l="Tier" class="q-${w.tier}">${TN[w.tier]}</td><td data-l="Hand-in">${esc(w.npc)}${w.f==="u"?" (unverified)":""}</td><td data-l="Zone"><button class="z" data-z="${esc(w.zone)}" data-i="${w.h}">${esc(w.zone)}</button></td><td data-l="Coords" style="white-space:nowrap">${w.x==null?"–":(w.f==="a"?"~":"")+w.x+", "+w.y}</td>${(c=>`<td data-l="Writ" class="money">${gold(c.w)}</td><td data-l="Item" class="money">${gold(c.i)}</td><td data-l="Total" class="money">${gold(c.t)}</td><td data-l="Per 100 rep" class="money">${c.t==null?"–":gold(Math.round(c.t/REP[w.tier]*100))}</td>`)(cost(w))}</tr>`).join("")||`<tr><td colspan="11" class="empty">Nothing matches.</td></tr>`;
+document.getElementById("unk").innerHTML=Object.entries(UNK).filter(([p])=>S.p.has(p)&&S.t.has("A")).flatMap(([p,a])=>a.filter(i=>!S.q||i.toLowerCase().includes(S.q)).map(i=>`<li><span class="q-A">${ico(p)} ${esc(i)}</span> <span class="flag">${P[p]}</span></li>`)).join("")||"<li class='flag'>None for these filters</li>"}
 const REP={J:75,E:125,A:200};let PR=null,PMETA=null;
 const PS=()=>({rg:document.getElementById("rg").value,rs:document.getElementById("rs").value,fa:document.getElementById("fa").value,pf:document.getElementById("pf").value});
 const TS={normal:"normal",pvp:"pvp",rp:"roleplay",rppvp:"roleplay-pvp"};
@@ -373,8 +428,8 @@ document.getElementById("zo").onclick=()=>zoomAt(1/1.6,V.x+V.w/2,V.y+V.h/2);
 document.getElementById("zr").onclick=()=>{V.x=0;V.y=0;V.w=1000;V.h=650;redraw()};
 const all=()=>{drawWorld();drawPanel();drawList()};
 const pick=(z,i)=>{S.zone=z;S.npc=i==null?null:+i;drawWorld();drawPanel();if(S.npc!=null){const n=document.getElementById("n"+S.npc);n&&n.scrollIntoView({block:"nearest",behavior:"smooth"})}};
-document.getElementById("profs").innerHTML=Object.entries(P).map(([k,v])=>`<button class="chip" data-p="${k}" aria-pressed="true"><i style="background:var(--${k})"></i>${v}</button>`).join("");
-document.getElementById("tiers").insertAdjacentHTML("afterbegin",Object.entries(TN).map(([k,v])=>`<button class="chip" data-t="${k}" aria-pressed="true">${k==="A"?'<i style="background:var(--gold)"></i>':""}${v} · ${{J:75,E:125,A:200}[k]} rep</button>`).join("")+`<span class="sep"></span>`);
+document.getElementById("profs").innerHTML=Object.entries(P).map(([k,v])=>`<button class="chip" data-p="${k}" aria-pressed="true">${ico(k)}${v}</button>`).join("");
+document.getElementById("tiers").insertAdjacentHTML("afterbegin",Object.entries(TN).map(([k,v])=>`<button class="chip" data-t="${k}" aria-pressed="true"><i style="background:var(--t${k})"></i>${v} · ${{J:75,E:125,A:200}[k]} rep</button>`).join("")+`<span class="sep"></span>`);
 document.addEventListener("click",e=>{const c=e.target.closest(".chip");if(c){const set=c.dataset.p?S.p:S.t,k=c.dataset.p||c.dataset.t;set.has(k)?set.delete(k):set.add(k);c.setAttribute("aria-pressed",set.has(k));all();return}
 const pin=e.target.closest(".pin");if(pin){pick(pin.dataset.z||S.zone,pin.dataset.i);return}
 const zb=e.target.closest(".zone,button.z");if(zb){pick(zb.dataset.z,zb.dataset.i);if(zb.matches("button.z"))document.getElementById("chart").scrollIntoView({behavior:"smooth"});return}
