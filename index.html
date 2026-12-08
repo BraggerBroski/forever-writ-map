@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forever Writ Map</title>
+<meta name="claude:search" content="An interactive map of Craftsman's Writ turn-ins for WoW Forever. Filter by profession and tier, click a zone or pin to see the hand-in NPC, coordinates and items, copy a /way command, tick off writs done today, load TradeSkillMaster auction prices by region, ruleset and faction to see writ and item costs and gold per reputation, and zoom and pan the world chart or drop in your own zone map image. Drawn as a stylised fantasy chart of Kalimdor and the Eastern Kingdoms, with a full searchable writ list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a player's planning tool, calm and exact
+   IDEA a cartographer's sea chart of the two continents, pinned like a quartermaster's order board
+   PICTURE stylised world chart with zone blobs, profession-coloured pins placed by real zone coordinates
+   COLOUR deep teal sea as the page ground, parchment land and panels, five profession colours, gold for Artisan
+   TYPE Cinzel for titles and zone names, Alegreya Sans for text
+   LAYOUT laptop: filters bar, chart left with zone detail panel right, list below; phone: title, chart (pinch to zoom), panel, list */
+:root{color-scheme:light dark;--sea:light-dark(#1d5960,#0a2326);--sea2:light-dark(#174a50,#071b1d);--land:light-dark(#f2e7c9,#3b3427);--land2:light-dark(#e6d6ab,#2f291e);--edge:light-dark(#9c7a45,#7d6a4a);--ink:light-dark(#2a2117,#efe6cf);--mute:light-dark(#6b5c45,#b3a589);--panel:light-dark(#fbf5e4,#252017);--on-sea:#eef4ef;--gold:#c9a227;--A:#2f8a3e;--B:#5a6b7c;--E:#d26a12;--L:#8d4d22;--T:#8a3fa8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--sea);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;letter-spacing:-.01em;line-height:1.1;margin:0}
+.wrap{max-width:1320px;margin:0 auto;padding:20px max(3vw,16px)}
+header{color:var(--on-sea);display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(28px,4vw,44px);font-weight:800}
+header p{margin:4px 0 0;color:#cfe0da;max-width:64ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 14px}
+.chip{font:600 15px "Alegreya Sans",sans-serif;min-height:40px;padding:6px 14px;border-radius:20px;border:2px solid #ffffff55;background:transparent;color:var(--on-sea);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.chip[aria-pressed=true]{background:var(--land);color:var(--ink);border-color:var(--land)}
+.chip:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.sep{width:1px;height:28px;background:#ffffff44;margin:0 4px}
+#q{font:16px "Alegreya Sans",sans-serif;min-height:40px;padding:6px 12px;border-radius:20px;border:2px solid #ffffff55;background:#00000022;color:var(--on-sea);width:min(240px,100%)}
+#q::placeholder{color:#cfe0daaa}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.chart{position:relative;background:var(--sea2);border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff22}
+.chart svg{display:block;width:100%;height:auto;aspect-ratio:1000/650;touch-action:none;cursor:grab;user-select:none}
+.chart.drag svg{cursor:grabbing}
+.zc{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px}
+.zc button{width:44px;height:44px;border-radius:10px;border:1px solid var(--edge);background:var(--panel);color:var(--ink);font:700 22px "Alegreya Sans",sans-serif;cursor:pointer}
+.zc button.rs{font-size:13px}
+.hint{position:absolute;left:12px;bottom:8px;color:#ffffffaa;font-size:13px;pointer-events:none}
+.own{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin:-4px 0 10px}
+.own label,.own button{font:600 14px "Alegreya Sans";min-height:34px;padding:5px 12px;border-radius:8px;border:1px solid var(--edge);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+.own input{position:absolute;width:1px;height:1px;opacity:0}
+.panel{background:var(--panel);max-height:780px;overflow:auto;border-radius:14px;padding:18px;box-shadow:0 1px 0 var(--edge)}
+.panel h2{font-size:26px}
+.panel .sub{color:var(--mute);margin:2px 0 10px;font-size:15px}
+.zfig{position:relative;aspect-ratio:1/1;background:var(--land);border:1px solid var(--edge);border-radius:10px;margin:8px 0 12px}
+.zfig svg{position:absolute;inset:0;width:100%;height:100%}
+.npc{border-top:1px solid color-mix(in srgb,var(--edge) 40%,transparent);padding:10px 0;display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px}
+.npc.sel{background:color-mix(in srgb,var(--gold) 14%,transparent);border-radius:8px}
+.num{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--panel);font:700 13px "Alegreya Sans";display:grid;place-items:center}
+.npc b{font-size:17px}
+.co{color:var(--mute);font-size:15px;white-space:nowrap}
+.items{grid-column:2;display:flex;flex-direction:column;gap:3px}
+.it{display:flex;gap:8px;align-items:baseline;font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;transform:translateY(1px)}
+.tier{font-size:13px;padding:0 7px;border-radius:10px;border:1px solid var(--edge);white-space:nowrap}
+.tier.A{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 25%,transparent)}
+.flag{font-size:13px;color:var(--mute);font-style:italic}
+.copy{grid-column:2;justify-self:start;font:600 14px "Alegreya Sans";min-height:34px;padding:4px 12px;border-radius:8px;border:1px solid var(--edge);background:transparent;color:var(--ink);cursor:pointer}
+.copy:hover{background:var(--land2)}
+.empty{color:var(--mute);padding:20px 0}
+.prices{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;background:#00000026;border:1px solid #ffffff33;border-radius:14px;padding:12px 14px;margin:0 0 14px;color:var(--on-sea)}
+.prices.drop{outline:3px dashed var(--gold)}
+.prices select{font:600 16px "Alegreya Sans",sans-serif;min-height:40px;padding:4px 10px;border-radius:10px;border:2px solid #ffffff55;background:var(--land);color:var(--ink)}
+.prices .lbl{font-weight:700}
+.pbtn{font:700 15px "Alegreya Sans",sans-serif;min-height:40px;padding:6px 14px;border-radius:10px;border:2px solid var(--land);background:var(--land);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.pbtn.ghost{background:transparent;color:var(--on-sea)}
+.pbtn input{position:absolute;width:1px;height:1px;opacity:0}
+#pst{flex-basis:100%;font-size:15px;color:#cfe0da}
+#pst b{color:#fff}
+.money{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.money.best{color:var(--A);font-weight:700}
+.pz{font-size:13px;color:var(--mute);white-space:nowrap}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px;margin:16px 0;color:var(--on-sea)}
+.facts div{border-top:2px solid #ffffff44;padding-top:8px}
+.facts strong{display:block;font:800 26px Cinzel,serif}
+.facts span{color:#cfe0da;font-size:15px}
+.list{background:var(--panel);border-radius:14px;padding:18px;margin-top:16px}
+.list h2{font-size:26px;margin-bottom:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:700;color:var(--mute);padding:8px 6px;border-bottom:2px solid var(--edge)}
+td{padding:7px 6px;border-bottom:1px solid color-mix(in srgb,var(--edge) 30%,transparent);vertical-align:top}
+tr.done td{opacity:.45;text-decoration:line-through}
+tr.done td:first-child{text-decoration:none;opacity:1}
+td button.z{all:unset;cursor:pointer;text-decoration:underline;text-decoration-color:var(--edge)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--A)}
+.unk{columns:3 14em;margin:8px 0 0;padding-left:18px}
+.foot{color:#cfe0da;font-size:14px;margin-top:16px}
+.foot a{color:#fff}
+svg text{font-family:Cinzel,Georgia,serif}
+.zone{cursor:pointer}
+.zone:hover .zb{fill:var(--land2)}
+.zone:focus{outline:none}
+.zone:focus-visible .zb{stroke:var(--gold);stroke-width:3}
+.zone.on .zb{stroke:var(--gold);stroke-width:3}
+@media(prefers-reduced-motion:no-preference){.pin{transition:transform .15s}.pin:hover{transform:scale(1.25)}}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}.panel{max-height:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--edge)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute)}.sep{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Forever Writ Map</h1>
+  <p>Every known Craftsman's Writ hand-in for WoW Forever. Zoom in, then click a zone or pin for the NPC, coordinates and the item they want.</p></div>
+</header>
+<div class="bar" id="profs" role="group" aria-label="Profession filter"></div>
+<div class="bar" id="tiers" role="group" aria-label="Tier filter"><input id="q" type="search" placeholder="Search item, NPC or zone" aria-label="Search"></div>
+<div class="prices" id="prices">
+  <span class="lbl">Auction prices</span>
+  <select id="rg" aria-label="Region"><option value="us">US (Americas &amp; Oceanic)</option><option value="eu">EU</option></select>
+  <select id="rs" aria-label="Ruleset"><option value="normal">Normal</option><option value="pvp">PvP</option><option value="rp">Roleplay</option><option value="rppvp">Roleplay PvP</option></select>
+  <select id="fa" aria-label="Faction"><option value="alliance">Alliance</option><option value="horde">Horde</option><option value="neutral">Blackwater (neutral)</option></select>
+  <select id="pf" aria-label="Price to use"><option value="mv">Market value</option><option value="mb">Min buyout</option></select>
+  <button class="pbtn" id="refresh" type="button">Refresh prices</button>
+  <span id="pst"></span>
+  <details style="flex-basis:100%"><summary style="cursor:pointer;color:#cfe0da">Backup: use a TradeSkillMaster price file instead</summary><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;align-items:center">
+  <a class="pbtn" id="tsm" href="#" target="_blank" rel="noopener">1. Get TSM price file</a>
+  <label class="pbtn ghost" style="position:relative">2. Load it here<input type="file" id="csv" accept=".csv,text/csv,text/plain,.txt"></label>
+  <details id="pastebox" style="flex-basis:100%"><summary style="cursor:pointer;color:#cfe0da">Or paste the file's text instead</summary><textarea id="paste" rows="4" style="width:100%;margin-top:8px;font:14px ui-monospace,monospace;border-radius:10px;padding:8px;background:var(--land);color:var(--ink);border:2px solid #ffffff55" placeholder="itemId,name,marketValue,minBuyout,..."></textarea><button class="pbtn" id="pastego" type="button" style="margin-top:6px">Use pasted prices</button></details></div></details>
+</div>
+<div class="main">
+  <div class="chart" id="chart" aria-label="World chart of writ hand-ins"><div id="cv"></div><div class="zc"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">&minus;</button><button id="zr" class="rs" aria-label="Reset zoom">Fit</button></div><span class="hint">Scroll or pinch to zoom, drag to pan</span></div>
+  <aside class="panel" id="panel"></aside>
+</div>
+<div class="facts">
+  <div><strong>75 / 125 / 200</strong><span>reputation per Journeyman / Expert / Artisan writ, plus a Coin Pouch</span></div>
+  <div><strong>Once a day</strong><span>each writ can be turned in once per daily reset</span></div>
+  <div><strong>Two factions</strong><span>Alliance earn Azeroth Commerce Authority, Horde earn Durotar Supply &amp; Logistics</span></div>
+  <div><strong id="cnt">0</strong><span>writs with a known hand-in on this map</span></div>
+</div>
+<section class="list">
+  <div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between"><h2>All writs</h2><select id="sort" aria-label="Sort" style="font:600 16px 'Alegreya Sans',sans-serif;min-height:40px;border-radius:10px;border:1px solid var(--edge);background:var(--panel);color:var(--ink);padding:4px 10px"><option value="tier">Sort by tier</option><option value="rep">Cheapest per rep first</option><option value="total">Cheapest total first</option></select></div>
+  <p class="sub" style="color:var(--mute);margin:0 0 8px">Tick what you've handed in today. Ticks are kept in this browser and clear at your local midnight.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Done</th><th>Item</th><th>Profession</th><th>Tier</th><th>Hand-in</th><th>Zone</th><th>Coords</th><th class="money">Writ</th><th class="money">Item</th><th class="money">Total</th><th class="money">Per 100 rep</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <h3 style="margin-top:22px;font-size:20px">Artisan writs with no hand-in found yet</h3>
+  <ul class="unk" id="unk"></ul>
+</section>
+<p class="foot">Live auction prices: <a href="https://umbralmarket.com/forever">Data by Umbral Market</a>. Data from the <a href="https://www.wowhead.com/forever/guide/professions/craftsmans-writs-overview-recipes-rewards">Wowhead Craftsman's Writs guide</a> (patch 1.60.1) and its comments, with coordinates from wow4ever.quest and Wowhead comments. Coordinates marked "about" are estimates; "unverified" hand-ins come from a single player comment. The world chart is a schematic, not to scale: pins sit at their true coordinates inside each zone shape.</p>
+</div>
+<script>
+{
+const P={A:"Alchemy",B:"Blacksmithing",E:"Engineering",L:"Leatherworking",T:"Tailoring"};
+const TN={J:"Journeyman",E:"Expert",A:"Artisan"};
+// [zone, npc, x, y, flag(a=about,u=unverified), tier, [[prof,item]...], note]
+const H=[
+["Wetlands","Kixxle",50.2,37.8,"","J",[["A","Draught of Water Breathing"],["B","Green Iron Boots"],["E","Crafted Solid Shot"],["L","Red Whelp Gloves"],["T","Spider Silk Slippers"]]],
+["Thousand Needles","Rizzle Brassbolts",77.2,77.4,"","J",[["A","Elixir of Defense"]]],
+["Thousand Needles","\"Plucky\" Johnson",79.6,75.6,"","J",[["B","Big Bronze Knife"]]],
+["Thousand Needles","Razzeric",80.3,76.1,"","J",[["E","Big Bronze Bomb"]]],
+["Thousand Needles","Goblin Pit Boss",79.9,76.7,"","J",[["L","Barbaric Gloves"]]],
+["Thousand Needles","Magus Tirth",78.3,75.7,"","J",[["T","Greater Adept's Robe"]]],
+["Stonetalon Mountains","Ziz Fizziks",59.0,62.5,"","J",[["A","Elixir of Lesser Agility"],["B","Rough Bronze Leggings"],["E","Shadow Goggles"],["L","Heavy Quiver"],["T","Red Woolen Boots"]]],
+["Alterac Mountains","Sos'mol",38.3,61.2,"","J",[["A","Elixir of Ogre's Strength"],["L","Heavy Leather Ball"]]],
+["Alterac Mountains","Alan Sneeks",30.6,61.0,"","J",[["B","Pearl-Handled Dagger"],["E","Ornate Spyglass"],["T","Lesser Wizard's Robe"]]],
+["Alterac Mountains","Bath'rah the Windwatcher",80.5,66.9,"","J",[["T","Phoenix Pants"]]],
+["Arathi Highlands","Muggol Breezebeard",48.6,55.8,"","J",[["A","Elixir of Wisdom"],["B","Golden Rod"]]],
+["Arathi Highlands","Alyce",3,51,"a","J",[["E","Explosive Sheep"],["L","Fine Leather Pants"],["T","Blue Overalls"]],"On the Hillsbrad border (Hillsbrad 98.7, 51.1)"],
+["Hillsbrad Foothills","Webbed Mudsnout Gnoll",62.6,69.4,"","J",[["A","Free Action Potion"]]],
+["Hillsbrad Foothills","Gorgrash",80.0,48.2,"","J",[["B","Heavy Bronze Mace"],["E","Practice Lock"]]],
+["Hillsbrad Foothills","Kris Legace",68.8,58.8,"a","J",[["L","Pilferer's Gloves"]],"Inside Durnholde Keep"],
+["Ashenvale","Ash'alari",60.2,72.9,"","J",[["A","Lesser Mana Potion"]]],
+["Ashenvale","Cowardly Peon",78.4,68.8,"","J",[["B","Iridescent Hammer"],["T","Azure Silk Hood"]]],
+["Ashenvale","Grembly",82.4,50.4,"","J",[["E","Moonsight Rifle"]]],
+["Ashenvale","Murache",null,null,"","J",[["L","Herbalist's Gloves"]]],
+["Stranglethorn Vale","Short John Mithril",29.6,47.4,"","J",[["A","Lesser Troll's Blood Elixir"]]],
+["Stranglethorn Vale","\"Sea Wolf\" MacKinley",27.8,77.1,"","J",[["B","Green Iron Gauntlets"]]],
+["Stranglethorn Vale","Scooty",27.6,77.5,"","J",[["E","Gnomish Universal Remote"]]],
+["Stranglethorn Vale","Narkk",28.1,74.5,"a","J",[["L","Dark Leather Shoulders"]],"Booty Bay"],
+["Stranglethorn Vale","Hekshi",null,null,"","J",[["T","Colorful Kilt"]]],
+["Duskwood","Kzixx",81.6,19.8,"","J",[["A","Shadow Protection Potion"],["E","Minor Recombobulator"],["L","Dark Leather Tunic"],["T","Small Silk Pack"]]],
+["Duskwood","Battered Trunk",null,null,"","J",[["B","Silver Skeleton Key"]],"An object, not a person"],
+["Badlands","Lotwil Veriatus",25.9,44.9,"","E",[["A","Frost Protection Potion"]]],
+["Badlands","Furious Shadowforge Digger",44.4,11.4,"","E",[["B","Steel Plate Helm"]]],
+["Badlands","Garek",61.9,54.3,"","E",[["L","Comfortable Leather Hat"]]],
+["Badlands","Rigglefuzz",42.4,52.9,"","E",[["T","Mageweave Bag"]]],
+["Badlands","Hand-in not named yet",null,null,"","E",[["E","Mechanical Dragonling"]]],
+["Desolace","Centaur Pariah",50.4,86.7,"","E",[["A","Lesser Invisibility Potion"]]],
+["Desolace","Bibbly F'utzbuckle",62.3,39.0,"","E",[["E","Inlaid Mithril Cylinder"],["E","Advanced Target Dummy"]]],
+["Desolace","Azore Aldamort",38.9,27.2,"","E",[["L","Guardian Cloak"]]],
+["Desolace","Willow",62.0,39.4,"","E",[["T","Shadoweave Gloves"]]],
+["Dustwallow Marsh","Mudcrush Durtfeet",35.1,38.3,"","E",[["A","Lesser Stoneshield Potion"]]],
+["Dustwallow Marsh","Ugbert",40.8,28.0,"","E",[["B","Steel Weapon Chain"]]],
+["Dustwallow Marsh","The Ravenous",54.0,56.5,"","E",[["E","Craftsman's Monocle"],["L","Dusky Bracers"]]],
+["Dustwallow Marsh","Tabetha",46.0,57.0,"","E",[["T","Crimson Silk Robe"]]],
+["Felwood","Greta Mosshoof",51.2,82.1,"","E",[["A","Nature Protection Potion"]]],
+["Felwood","Taronn Redfeather",50.9,81.6,"","E",[["B","Ornate Mithril Shoulders"]]],
+["Felwood","Jessir Moonbow",51.3,82.1,"","E",[["E","Goblin Land Mine"]]],
+["Felwood","Ivy Leafrunner",50.9,81.7,"","E",[["L","Wild Leather Helmet"]]],
+["Felwood","Eridan Bluewind",51.4,81.5,"","E",[["T","Shadoweave Robe"]]],
+["Felwood","Impsy",41.4,44.8,"","E",[["T","Enchanted Mageweave Pouch"]]],
+["Feralas","Scout Raroul",72.4,52.5,"","E",[["A","Catseye Draught"],["B","Blue Glittering Axe"],["E","Catseye Ultra Goggles"],["L","Wild Leather Shoulders"]]],
+["The Hinterlands","Juo",80.1,55.4,"","E",[["A","Elixir of Agility"]]],
+["The Hinterlands","Gilveradin Sunchaser",26.7,48.6,"","E",[["B","Golden Scale Gauntlets"]]],
+["The Hinterlands","Rhapsody Shindigger",26.9,48.5,"","E",[["E","Mechanical Repair Kit"]]],
+["The Hinterlands","Hand-in not named yet",null,null,"","E",[["T","Cindercloth Robe"]]],
+["Moonglade","Dendrite Starblaze",56.2,30.6,"","E",[["A","Great Rage Potion"]]],
+["Moonglade","Meliri",52.6,42.0,"a","E",[["B","Moonsteel Broadsword"]],"Nighthaven"],
+["Moonglade","Narianna",53.2,42.6,"a","E",[["E","Unstable Trigger"],["L","Quickdraw Quiver"]],"Nighthaven"],
+["Moonglade","Mylentha Riverbend",53.8,43.2,"a","E",[["T","Star Belt"]],"Nighthaven"],
+["Riverglades","Spek",76.9,54.1,"","E",[["A","Mana Potion"],["B","Golden Scale Coif"],["E","Flash Bomb"],["L","Swift Boots"],["T","Black Mageweave Vest"]]],
+["Searing Gorge","Durganon",38.2,28.0,"a","E",[["A","Fire Protection Potion"]],"Thorium Point"],
+["Searing Gorge","Master Smith Burninate",38.8,28.5,"","E",[["B","Solid Sharpening Stone"]]],
+["Searing Gorge","Evonice Sootsmoker",38.4,27.7,"","E",[["L","Nightscape Shoulders"]]],
+["Searing Gorge","Lookout Captain Lolo Longstriker",37.7,26.6,"","E",[["T","Red Mageweave Pants"]]],
+["Swamp of Sorrows","Mukomonji",62.4,52.9,"","E",[["A","Shadow Oil"],["L","Big Voodoo Mask"]]],
+["Swamp of Sorrows","Bullets Bigblast",70.1,41.7,"","E",[["E","Mithril Frag Bomb"],["T","Orange Martial Shirt"]]],
+["Tanaris","Alchemist Pestlezugg",50.9,27.0,"","E",[["A","Goblin Rocket Fuel"],["E","Goblin Rocket Fuel"]]],
+["Tanaris","Spigot Operator Luglunket",52.4,28.4,"","E",[["B","Truesilver Rod"]]],
+["Tanaris","Jhordy Lapforge",52.3,26.9,"","E",[["E","Gyromatic Micro-Adjuster"]]],
+["Tanaris","Yeh'kinya",67.0,22.4,"","E",[["L","Big Voodoo Robe"]]],
+["Tanaris","Vizzklick",51.0,27.4,"","E",[["T","White Bandit Mask"]]],
+["Un'Goro Crater","Spark Nilminer",43.5,7.4,"","E",[["A","Wildvine Potion"]]],
+["Un'Goro Crater","Torwa Pathfinder",71.6,76.0,"","E",[["B","Heavy Mithril Axe"]]],
+["Un'Goro Crater","Nergal",43.2,7.8,"","E",[["L","Thick Leather Ammo Pouch"]]],
+["Un'Goro Crater","Petra Grossen",43.2,7.3,"","E",[["T","Earthen Silk Belt"]]],
+["Winterspring","Bor'dorc",null,null,"","A",[["A","Distilled Firewater"]]],
+["Winterspring","Xizzer Fizzbolt",60.8,38.6,"a","A",[["B","Ebon Shiv"]],"Everlook"],
+["Winterspring","Earthcaller Franzahl",54.0,90.4,"","A",[["L","Chimeric Vest"]]],
+["Winterspring","Hand-in not named yet",null,null,"","A",[["T","Soul Pouch"]]],
+["Deadwind Pass","Hastings",47.0,75.3,"","A",[["A","Draught of Detect Demon"],["E","Gnomish Alarm-O-Bot"],["L","Runic Leather Headband"],["T","Tuxedo Jacket"]],"The Caretaker"],
+["Deadwind Pass","Calliard",48.0,68.2,"","A",[["B","Mithril Spurs"]]],
+["Blasted Lands","Kum'isha the Collector",51.8,35.4,"","A",[["A","Dreamless Sleep Potion"],["B","Radiant Belt"],["T","Runecloth Bag"]]],
+["Eastern Plaguelands","Adon",50.9,11.5,"","A",[["A","Gift of Arthas"]]],
+["Eastern Plaguelands","Unnamed spot",11,26,"u","A",[["T","Felcloth Boots"]]],
+["Azshara","Archmage Xylem",29.5,40.5,"","A",[["A","Potion of Demonslaying"]]],
+["Azshara","Rayan Dawnrisen",30.0,40.2,"","A",[["E","Masterwork Target Dummy"]]],
+["Azshara","Hand-in not named yet",null,null,"","A",[["B","Radiant Circlet"]]],
+["Burning Steppes","Gorzeeki Wildeyes",12.6,31.4,"","A",[["T","Runecloth Boots"]]],
+["Silithus","Hermit Ortell",67.0,69.6,"","A",[["T","Shadoweave Mask"]]],
+["Silithus","Jarund Stoutstrider",null,null,"u","A",[["A","Limited Invulnerability Potion"]]],
+["Western Plaguelands","Island spot",45,59,"u","A",[["E","Sniper Scope"]],"Small island on the west side"],
+["Western Plaguelands","Fallen adventurer",null,null,"u","A",[["L","Runic Leather Bracers"]],"Outside Andorhal near Chillwind Point"]
+];
+const UNK={A:["Flask of Chromatic Resistance","Greater Fire Protection Potion","Major Rejuvenation Potion"],B:["Arcanite Skeleton Key","Darkrune Gauntlets","Huge Thorium Battleaxe","Imperial Plate Chest","Orcish War Leggings"],E:["Field Repair Bot 74A","Goblin Jumper Cables XL","Green Lens","Lifelike Mechanical Toad","Tranquil Mechanical Yeti","Truesilver Transformer"],L:["Frostsaber Boots","Gordok Ogre Suit","Heavy Scorpid Helm","Volcanic Breastplate","Wicked Leather Bracers","Wicked Leather Pants"],T:["Cenarion Herb Bag","Ghostweave Vest","Gordok Ogre Suit","Wizardweave Turban"]};
+// schematic zone boxes on a 1000x640 chart [name,x,y,w,h,context]
+const Z=[
+["Moonglade",205,28,64,46],["Winterspring",280,22,130,78],["Felwood",190,84,80,92],["Azshara",318,112,118,72],
+["Stonetalon Mountains",92,182,84,92],["Ashenvale",184,184,170,62],["The Barrens",196,254,120,160,1],["Durotar",326,196,70,98,1],
+["Desolace",70,282,96,82],["Dustwallow Marsh",326,306,90,74],["Feralas",62,374,106,94],["Thousand Needles",184,424,122,56],
+["Silithus",62,478,82,82],["Un'Goro Crater",154,490,92,72],["Tanaris",256,488,118,100],
+["Tirisfal Glades",600,26,96,52,1],["Western Plaguelands",612,86,86,62],["Eastern Plaguelands",706,58,124,86],
+["Alterac Mountains",600,156,94,42],["The Hinterlands",712,152,124,60],["Hillsbrad Foothills",588,206,104,52],["Arathi Highlands",700,220,120,58],
+["Wetlands",676,286,110,58],["Dun Morogh",616,352,104,50,1],["Badlands",760,350,92,58],["Searing Gorge",654,410,86,44],
+["Burning Steppes",654,462,120,44],["Elwynn Forest",600,514,98,42,1],["Swamp of Sorrows",790,476,86,52],
+["Duskwood",600,566,98,40],["Deadwind Pass",706,550,62,52],["Blasted Lands",786,536,84,56],["Stranglethorn Vale",586,614,124,22],
+["Riverglades",460,408,92,70]
+];
+const SH={"Stonetalon Mountains":"Stonetalon","Western Plaguelands":"W. Plaguelands","Eastern Plaguelands":"E. Plaguelands","Alterac Mountains":"Alterac","Hillsbrad Foothills":"Hillsbrad","Arathi Highlands":"Arathi","The Hinterlands":"Hinterlands","Stranglethorn Vale":"Stranglethorn","Swamp of Sorrows":"Swamp of Sorrows","Dustwallow Marsh":"Dustwallow","Thousand Needles":"1000 Needles","Burning Steppes":"Burning Steppes","Deadwind Pass":"Deadwind","Blasted Lands":"Blasted Lands","Un'Goro Crater":"Un'Goro","Tirisfal Glades":"Tirisfal","Elwynn Forest":"Elwynn"};
+const ZM=Object.fromEntries(Z.map(z=>[z[0],z]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const S={p:new Set(Object.keys(P)),t:new Set(Object.keys(TN)),q:"",zone:"Thousand Needles",npc:null};
+let done={};const today=(()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()})();
+try{const s=JSON.parse(localStorage.getItem("writs-done")||"{}");if(s.day===today)done=s.ids||{}}catch(e){}
+const save=()=>{try{localStorage.setItem("writs-done",JSON.stringify({day:today,ids:done}))}catch(e){}};
+// flatten
+const W=[];H.forEach((h,i)=>h[6].forEach(([p,item])=>W.push({id:p+":"+item,h:i,zone:h[0],npc:h[1],x:h[2],y:h[3],f:h[4],tier:h[5],p,item,note:h[7]||""})));
+document.getElementById("cnt").textContent=W.filter(w=>!/not named|Unnamed|Island|Fallen/.test(w.npc)).length;
+const vis=w=>S.p.has(w.p)&&S.t.has(w.tier)&&(!S.q||(w.item+" "+w.npc+" "+w.zone).toLowerCase().includes(S.q));
+const npcItems=i=>W.filter(w=>w.h===i&&vis(w));
+// seeded blob path from a box
+function blob(x,y,w,h,seed){let s=seed;const r=()=>(s=s*16807%2147483647)/2147483647;const n=18,pts=[];for(let k=0;k<n;k++){const a=k/n*2*Math.PI,c=Math.cos(a),si=Math.sin(a);const e=.28,px=Math.sign(c)*Math.abs(c)**e,py=Math.sign(si)*Math.abs(si)**e;const j=.93+r()*.1;pts.push([x+w/2+px*w/2*j,y+h/2+py*h/2*j])}
+let d="";for(let k=0;k<n;k++){const a=pts[k],b=pts[(k+1)%n],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];d+=(k?"":"M"+((pts[n-1][0]+a[0])/2).toFixed(1)+","+((pts[n-1][1]+a[1])/2).toFixed(1))+"Q"+a[0].toFixed(1)+","+a[1].toFixed(1)+" "+m[0].toFixed(1)+","+m[1].toFixed(1)}return d+"Z"}
+function wedges(cx,cy,r,ps,ring){if(ps.length===1)return`<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--${ps[0]})" stroke="${ring}" stroke-width="2"/>`;let o="";ps.forEach((p,k)=>{const a0=k/ps.length*2*Math.PI-Math.PI/2,a1=(k+1)/ps.length*2*Math.PI-Math.PI/2;o+=`<path d="M${cx},${cy}L${(cx+r*Math.cos(a0)).toFixed(2)},${(cy+r*Math.sin(a0)).toFixed(2)}A${r},${r} 0 0 1 ${(cx+r*Math.cos(a1)).toFixed(2)},${(cy+r*Math.sin(a1)).toFixed(2)}Z" fill="var(--${p})"/>`});return o+`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${ring}" stroke-width="2"/>`}
+const ringOf=t=>t==="A"?"var(--gold)":"var(--panel)";const rad={J:5,E:6.5,A:8};
+const V={x:0,y:0,w:1000,h:650};
+function drawWorld(){const K=1000/V.w,pk=K**.7,fk=K**.6;let land="",zones="",pins="",names="";
+Z.forEach((z,k)=>{const d=blob(z[1],z[2],z[3],z[4],k*977+13);land+=`<path d="${d}" fill="var(--land)" stroke="var(--land)" stroke-width="34" stroke-linejoin="round"/>`;
+const n=W.filter(w=>w.zone===z[0]&&vis(w)).length;
+zones+=`<g class="zone${S.zone===z[0]?" on":""}" data-z="${esc(z[0])}" role="button" tabindex="${z[5]?-1:0}" aria-label="${esc(z[0])}, ${n} writs"><path class="zb" vector-effect="non-scaling-stroke" d="${d}" fill="${z[5]?"var(--land2)":"var(--land)"}" stroke="var(--edge)" stroke-width="1.2" stroke-dasharray="${z[5]?"3 3":"none"}"/>
+<text x="${z[1]+z[3]/2}" y="${z[2]+z[4]+(z[0]==="Stranglethorn Vale"?-6:-6)}" text-anchor="middle" font-size="${((z[3]<80?10:11.5)/fk).toFixed(2)}" font-weight="600" fill="${z[5]?"var(--mute)":"var(--ink)"}" paint-order="stroke" stroke="var(--land)" stroke-width="${(3/fk).toFixed(2)}">${esc(SH[z[0]]||z[0])}${n?` · ${n}`:""}</text></g>`});
+H.forEach((h,i)=>{const z=ZM[h[0]];if(!z||h[2]==null)return;const it=npcItems(i);if(!it.length)return;const ps=[...new Set(it.map(w=>w.p))];const cx=+(z[1]+h[2]/100*z[3]).toFixed(1),cy=+(z[2]+h[3]/100*(z[4]-12)).toFixed(1);
+pins+=`<g class="pin" data-z="${esc(h[0])}" data-i="${i}" style="transform-origin:${cx}px ${cy}px;cursor:pointer"><title>${esc(h[1])}: ${esc(it.map(w=>w.item).join(", "))}</title>${wedges(cx,cy,+(rad[h[5]]/pk).toFixed(2),ps,ringOf(h[5])).replaceAll('stroke-width="2"',`stroke-width="${(2/pk).toFixed(2)}"`)}</g>`;
+if(K>=2.4)names+=`<text x="${(cx+(rad[h[5]]+3)/pk).toFixed(1)}" y="${(cy+3.5/K).toFixed(1)}" font-size="${(11/K).toFixed(2)}" font-family="Alegreya Sans,sans-serif" font-weight="700" fill="var(--ink)" paint-order="stroke" stroke="var(--land)" stroke-width="${(3/K).toFixed(2)}" pointer-events="none">${esc(h[1])}</text>`});
+document.getElementById("cv").innerHTML=`<svg id="wsv" viewBox="${V.x} ${V.y} ${V.w} ${V.h}" role="img" aria-label="Schematic chart of Kalimdor and the Eastern Kingdoms with writ hand-in pins">
+<defs><pattern id="wv" width="26" height="14" patternUnits="userSpaceOnUse"><path d="M0 10q6.5-6 13 0t13 0" fill="none" stroke="#ffffff14" stroke-width="1.2"/></pattern></defs>
+<rect x="-500" y="-500" width="2000" height="1650" fill="url(#wv)"/>
+<g opacity=".35" transform="translate(5,6)">${land.replaceAll("var(--land)","#00000055")}</g>${land}${zones}${pins}${names}
+<text x="236" y="640" text-anchor="middle" font-size="22" font-weight="800" fill="#ffffff66" letter-spacing="6">KALIMDOR</text>
+<text x="740" y="14" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff66" letter-spacing="5">EASTERN KINGDOMS</text>
+<text x="506" y="504" text-anchor="middle" font-size="10" fill="#ffffffaa">new zone, placed schematically</text>
+<g transform="translate(930,600)" fill="none" stroke="#ffffff66"><circle r="22"/><path d="M0-30V30M-30 0H30"/><text y="-34" text-anchor="middle" fill="#ffffffaa" stroke="none" font-size="12">N</text></g></svg>`}
+function drawPanel(){const z=S.zone,el=document.getElementById("panel");const hs=H.map((h,i)=>[h,i]).filter(([h,i])=>h[0]===z&&npcItems(i).length);
+const pinned=hs.filter(([h])=>h[2]!=null);let x0=0,x1=100,y0=0,y1=100;const img=getImg(z);
+if(pinned.length&&!img){const xs=pinned.map(([h])=>h[2]),ys=pinned.map(([h])=>h[3]);const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;const span=Math.min(100,Math.max(6,Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))*1.5);x0=Math.max(0,Math.min(100-span,cx-span/2));y0=Math.max(0,Math.min(100-span,cy-span/2));x1=x0+span;y1=y0+span}
+const sx=v=>(v-x0)/(x1-x0)*100,sy=v=>(v-y0)/(y1-y0)*100;const step=(x1-x0)>50?10:(x1-x0)>20?5:1;let grid="";for(let g=Math.ceil(x0/step)*step;g<=x1;g+=step){grid+=`<line x1="${sx(g)}" x2="${sx(g)}" y1="0" y2="100" stroke="var(--edge)" stroke-width=".15"/><text x="${sx(g)+.6}" y="3.2" font-size="2.6" fill="var(--mute)">${g}</text>`}for(let g=Math.ceil(y0/step)*step;g<=y1;g+=step){grid+=`<line y1="${sy(g)}" y2="${sy(g)}" x1="0" x2="100" stroke="var(--edge)" stroke-width=".15"/><text y="${sy(g)-.6}" x="1" font-size="2.6" fill="var(--mute)">${g}</text>`}
+let pins="";let num=0;const nums={};hs.forEach(([h,i])=>{if(h[2]==null)return;nums[i]=++num;const ps=[...new Set(npcItems(i).map(w=>w.p))];pins+=`<g class="pin" data-i="${i}" style="cursor:pointer">${wedges(sx(h[2]),sy(h[3]),3.2,ps,ringOf(h[5])).replaceAll('stroke-width="2"','stroke-width=".7"')}<text x="${sx(h[2])+4}" y="${sy(h[3])+1.2}" font-size="3.4" font-weight="800" fill="var(--ink)" paint-order="stroke" stroke="var(--land)" stroke-width="1">${num}</text></g>`});
+const rows=hs.map(([h,i])=>{const it=npcItems(i);const co=h[2]==null?"spot not recorded":(h[4]==="a"?"about ":"")+h[2].toFixed(1)+", "+h[3].toFixed(1);
+return`<div class="npc${S.npc===i?" sel":""}" id="n${i}"><span class="num">${nums[i]||"?"}</span><div><b>${esc(h[1])}</b> <span class="co">${esc(co)}</span>${h[7]?`<div class="flag">${esc(h[7])}</div>`:""}${h[4]==="u"?`<div class="flag">Unverified: from one player comment</div>`:""}</div>
+<div class="items">${it.map(w=>`<div class="it"><span class="dot" style="background:var(--${w.p})"></span><span>${esc(w.item)}</span><span class="tier ${w.tier}">${TN[w.tier]}</span>${priced()?`<span class="pz">${esc(pz(w))}</span>`:""}</div>`).join("")}</div>
+${h[2]!=null?`<button class="copy" data-way="/way ${esc(z)} ${h[2]} ${h[3]} ${esc(h[1])}">Copy /way</button>`:""}</div>`}).join("");
+el.innerHTML=`<h2>${esc(z)}</h2><p class="sub">${hs.reduce((a,[h,i])=>a+npcItems(i).length,0)} writs · ${hs.length} hand-ins${pinned.length&&x1-x0<100?" · zoomed to the hand-in area":""}</p>
+${pinned.length||img?`<div class="zfig"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Zone coordinate grid">${img?`<image href="${esc(img)}" x="0" y="0" width="100" height="100" preserveAspectRatio="none"/>`:""}${grid}${pins}</svg></div>`:""}
+<div class="own"><label>${img?"Replace":"Use"} my own zone map<input type="file" accept="image/*" id="ownimg"></label>${img?`<button id="rmimg">Remove</button>`:`<span>Crop a screenshot to the zone map's edges and pins line up at their coordinates.</span>`}</div>
+${rows||`<p class="empty">No writs here match your filters.</p>`}`}
+function drawList(){const so=document.getElementById("sort").value,big=1e15;const key=w=>{const c=cost(w);return so==="rep"?(c.t==null?big:c.t/REP[w.tier]):(c.t==null?big:c.t)};const rows=W.filter(vis).sort((a,b)=>(so!=="tier"&&priced()?key(a)-key(b):0)||"JEA".indexOf(a.tier)-"JEA".indexOf(b.tier)||a.p.localeCompare(b.p)||a.item.localeCompare(b.item));
+document.getElementById("rows").innerHTML=rows.map(w=>`<tr class="${done[w.id]?"done":""}"><td data-l="Done"><input type="checkbox" data-id="${esc(w.id)}" ${done[w.id]?"checked":""} aria-label="Done today: ${esc(w.item)}"></td><td data-l="Item">${(()=>{const r=PR&&PR[norm(w.item)];return r&&r[2]!=null&&PMETA.src==="umbral"?`<a href="${UMB}/forever/item/${encodeURIComponent(r[2])}" target="_blank" rel="noopener" style="color:inherit">${esc(w.item)}</a>`:esc(w.item)})()}</td><td data-l="Profession"><span class="dot" style="display:inline-block;background:var(--${w.p})"></span> ${P[w.p]}</td><td data-l="Tier">${TN[w.tier]}</td><td data-l="Hand-in">${esc(w.npc)}${w.f==="u"?" (unverified)":""}</td><td data-l="Zone"><button class="z" data-z="${esc(w.zone)}" data-i="${w.h}">${esc(w.zone)}</button></td><td data-l="Coords" style="white-space:nowrap">${w.x==null?"–":(w.f==="a"?"~":"")+w.x+", "+w.y}</td>${(c=>`<td data-l="Writ" class="money">${gold(c.w)}</td><td data-l="Item" class="money">${gold(c.i)}</td><td data-l="Total" class="money">${gold(c.t)}</td><td data-l="Per 100 rep" class="money">${c.t==null?"–":gold(Math.round(c.t/REP[w.tier]*100))}</td>`)(cost(w))}</tr>`).join("")||`<tr><td colspan="11" class="empty">Nothing matches.</td></tr>`;
+document.getElementById("unk").innerHTML=Object.entries(UNK).filter(([p])=>S.p.has(p)&&S.t.has("A")).flatMap(([p,a])=>a.filter(i=>!S.q||i.toLowerCase().includes(S.q)).map(i=>`<li><span class="dot" style="display:inline-block;background:var(--${p})"></span> ${esc(i)} <span class="flag">${P[p]}</span></li>`)).join("")||"<li class='flag'>None for these filters</li>"}
+const REP={J:75,E:125,A:200};let PR=null,PMETA=null;
+const PS=()=>({rg:document.getElementById("rg").value,rs:document.getElementById("rs").value,fa:document.getElementById("fa").value,pf:document.getElementById("pf").value});
+const TS={normal:"normal",pvp:"pvp",rp:"roleplay",rppvp:"roleplay-pvp"};
+const slug=()=>{const o=PS();return o.rg+"/realm/"+TS[o.rs]+"-"+o.fa};
+const lkey=()=>{const o=PS();return"live-"+o.rg+"-"+o.rs+"-"+o.fa};
+const priced=()=>!!PR;
+const price=n=>{if(!PR)return null;const r=PR[norm(n)];if(!r)return null;const v=PS().pf==="mb"?(r[1]||r[0]):(r[0]||r[1]);return v>0?v:null};
+const cost=w=>{const wp=price("Craftsman's Writ: "+w.item),ip=price(w.item);return{w:wp,i:ip,t:wp!=null&&ip!=null?wp+ip:null}};
+const gold=c=>{if(c==null)return"–";const g=Math.floor(c/1e4),sv=Math.floor(c%1e4/100),cc=c%100;return g?`${g}g ${sv}s`:sv?`${sv}s ${cc}c`:`${cc}c`};
+const pz=w=>{const c=cost(w);return c.t!=null?`${gold(c.t)} (writ ${gold(c.w)} + item ${gold(c.i)})`:c.i!=null?`item ${gold(c.i)}`:c.w!=null?`writ ${gold(c.w)}`:"no listings"};
+function csvRow(l){const o=[];let cur="",q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch===",")(o.push(cur),cur="");else if(ch==='"')q=true;else cur+=ch}o.push(cur);return o}
+const norm=t=>String(t).toLowerCase().replace(/[\u2018\u2019\u02bc`]/g,"'").replace(/\s+/g," ").trim();
+const WANT=new Set(W.flatMap(w=>[norm(w.item),norm("Craftsman's Writ: "+w.item)]));
+function loadCSV(text,src){text=String(text).replace(/^\ufeff/,"");const ls=text.split(/\r?\n/);const h=csvRow(ls[0]||"").map(x=>x.trim().replace(/^"|"$/g,""));const ni=h.indexOf("name"),mv=h.indexOf("marketValue"),mb=h.indexOf("minBuyout"),up=h.indexOf("updatedAt");
+if(ni<0||mv<0){setStatus("That file doesn't look like a TSM items.csv (no name and marketValue columns).");return}
+const out={};let when="",rows=0;for(let i=1;i<ls.length;i++){if(!ls[i])continue;rows++;const r=csvRow(ls[i]);const raw=norm(r[ni]||"");const n=WANT.has(raw)?raw:/writ: /.test(raw)?norm("Craftsman's Writ: "+raw.split("writ: ").pop()):raw;if(!WANT.has(n))continue;out[n]=[+r[mv]||0,mb>=0?+r[mb]||0:0];if(up>=0&&r[up])when=r[up]}
+if(!Object.keys(out).length){setStatus(`Read ${rows} rows from that file but none matched a writ or writ item. Check it is the Forever items.csv from step 1.`);return}
+PR=out;PMETA={src:"tsm",slug:src||slug(),when,n:Object.keys(out).length,rows};try{localStorage.setItem("writ-prices-"+lkey(),JSON.stringify({PR,PMETA}))}catch(e){}showStatus();all()}
+function setStatus(t){document.getElementById("pst").textContent=t}
+const RSN={normal:"Normal",pvp:"PvP",rp:"Roleplay",rppvp:"Roleplay PvP"},FAN={alliance:"Alliance",horde:"Horde",neutral:"Blackwater"};
+const label=()=>{const o=PS();return o.rg.toUpperCase()+" · "+RSN[o.rs]+" · "+FAN[o.fa]};
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"just now":m<60?m+" min ago":Math.round(m/60)+" h ago"};
+const UMB="https://umbralmarket.com";const SETS={normal:"B",pvp:"A",rp:"D",rppvp:"E"};let houses={};
+async function getSet(rg,rs){try{if(!houses[rg]){const r=await fetch(`${UMB}/api/forever/v1/houses?region=${rg}`);if(r.ok)houses[rg]=await r.json()}const h=houses[rg];const m=(h&&h.sets||[]).find(x=>x.ruleset===rs&&!x.empty);if(m)return m.set}catch(e){}return SETS[rs]}
+let busy=0;async function fetchLive(){const o=PS(),k=lkey(),my=++busy;const el=document.getElementById("pst");el.textContent=`Getting live prices for ${label()}…`;
+try{const set=await getSet(o.rg,o.rs);const r=await fetch(`${UMB}/api/forever/v1/items?region=${o.rg}&set=${set}&faction=${o.fa}&loc=en`);if(r.status===429)throw new Error("Umbral Market says too many requests; try again in a minute");if(!r.ok)throw new Error("Umbral Market answered "+r.status);const j=await r.json();
+let rows=j.rows||j.items||[],f=j.fields;const idx=n=>f?f.indexOf(n):-1;const get=(row,n)=>Array.isArray(row)?row[idx(n)]:row[n];
+const out={};for(const row of rows){const nm=norm(get(row,"name_en")||get(row,"name")||"");if(!WANT.has(nm))continue;const mk=+get(row,"mkt")||0,mp=+get(row,"minp")||0,prev=out[nm];if(!prev||(mp&&(!prev[1]||mp<prev[1])))out[nm]=[mk,mp,get(row,"id")]}
+if(my!==busy)return;PR=out;PMETA={src:"umbral",at:Date.now(),scan:(j.scanned||j.updated||0)*1000,n:Object.keys(out).length,rows:rows.length};try{localStorage.setItem("writ-prices-"+k,JSON.stringify({PR,PMETA}))}catch(e){}showStatus();all()}
+catch(e){if(my!==busy)return;const el2=document.getElementById("pst");el2.innerHTML=`Couldn't get live prices: ${esc(e.message||e)}.${PR?" Showing the last prices saved in this browser.":""} You can try Refresh, or use the TradeSkillMaster backup below.`}}
+function showStatus(){const el=document.getElementById("pst");if(PR&&PMETA&&PMETA.src==="umbral"){el.innerHTML=`Live prices for <b>${esc(label())}</b>, auction scan ${PMETA.scan?esc(ago(PMETA.scan)):"time unknown"}, fetched ${esc(ago(PMETA.at))}. ${PMETA.n} writs and items listed. Refreshes every hour while open. <a href="https://umbralmarket.com/forever" style="color:#fff;font-weight:700">Data by Umbral Market</a>`;return}
+if(!PR){el.innerHTML=`No prices loaded yet for <b>${esc(slug().replace("/realm/"," · "))}</b>, so the cost columns show dashes. Step 1 opens TSM's free price file for this region, ruleset and faction; save it (or copy all its text), then use step 2, drop it here, or paste it below.`;return}
+const d=PMETA.when?new Date(PMETA.when):null;el.innerHTML=`Prices for <b>${esc(PMETA.slug.replace("/realm/"," · "))}</b>${d&&!isNaN(d)?`, TSM scan ${esc(d.toLocaleString([], {dateStyle:"medium",timeStyle:"short"}))}`:""}. ${PMETA.n} writs and items matched. Data by <a href="https://tradeskillmaster.com/forever" style="color:#fff">TradeSkillMaster</a>.`}
+function syncPrices(){const o=PS();const t=document.getElementById("tsm");t.href="https://public-data.tradeskillmaster.com/forever/"+slug()+"/items.csv";t.style.display=o.fa==="neutral"?"none":"";try{localStorage.setItem("writ-price-sel",JSON.stringify(o))}catch(e){}
+PR=null;PMETA=null;try{const v=JSON.parse(localStorage.getItem("writ-prices-"+lkey())||"null");if(v){PR=v.PR;PMETA=v.PMETA}}catch(e){}showStatus();
+if(!PMETA||PMETA.src!=="umbral"||Date.now()-PMETA.at>5*6e4)fetchLive()}
+document.getElementById("refresh").addEventListener("click",fetchLive);
+setInterval(()=>{if(!document.hidden)fetchLive()},60*6e4);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&PMETA&&PMETA.src==="umbral"&&Date.now()-PMETA.at>60*6e4)fetchLive()});
+setInterval(()=>{if(PMETA&&PMETA.src==="umbral")showStatus()},6e4);
+try{const o=JSON.parse(localStorage.getItem("writ-price-sel")||"null");if(o)for(const k of["rg","rs","fa","pf"])if(o[k])document.getElementById(k).value=o[k]}catch(e){}
+for(const k of["rg","rs","fa","pf"])document.getElementById(k).addEventListener("change",()=>{syncPrices();all()});
+document.getElementById("sort").addEventListener("change",drawList);
+const readFile=f=>{if(!f)return;const r=new FileReader();r.onload=()=>loadCSV(String(r.result));r.readAsText(f)};
+document.getElementById("pastego").addEventListener("click",()=>{const t=document.getElementById("paste").value;if(!t.trim()){setStatus("Paste the text of the TSM file first.");return}loadCSV(t);document.getElementById("paste").value="";document.getElementById("pastebox").open=false});
+document.getElementById("csv").addEventListener("change",e=>{readFile(e.target.files[0]);e.target.value=""});
+const pb=document.getElementById("prices");
+document.addEventListener("dragover",e=>{if([...(e.dataTransfer?.types||[])].includes("Files")){e.preventDefault();pb.classList.add("drop")}});
+document.addEventListener("dragleave",e=>{if(!e.relatedTarget)pb.classList.remove("drop")});
+document.addEventListener("drop",e=>{pb.classList.remove("drop");const f=e.dataTransfer?.files?.[0];if(!f)return;e.preventDefault();if(/csv|text/.test(f.type)||/\.csv$/i.test(f.name))readFile(f)});
+syncPrices();
+const IMG={};const getImg=z=>{if(z in IMG)return IMG[z];try{return IMG[z]=localStorage.getItem("writ-img-"+z)}catch(e){return null}};
+const setImg=(z,u)=>{IMG[z]=u;try{u?localStorage.setItem("writ-img-"+z,u):localStorage.removeItem("writ-img-"+z)}catch(e){}};
+document.getElementById("panel").addEventListener("change",e=>{if(e.target.id!=="ownimg")return;const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),m=Math.min(1,1400/Math.max(im.width,im.height));c.width=im.width*m;c.height=im.height*m;c.getContext("2d").drawImage(im,0,0,c.width,c.height);setImg(S.zone,c.toDataURL("image/jpeg",.85));drawPanel()};im.src=r.result};r.readAsDataURL(f)});
+let raf=0;const redraw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawWorld()})};
+const clampV=()=>{V.w=Math.min(1000,Math.max(80,V.w));V.h=V.w*.65;V.x=Math.min(1000-V.w*.5,Math.max(-V.w*.5,V.x));V.y=Math.min(650-V.h*.5,Math.max(-V.h*.5,V.y))};
+const zoomAt=(f,px,py)=>{const nw=Math.min(1000,Math.max(80,V.w/f));const r=nw/V.w;V.x=px-(px-V.x)*r;V.y=py-(py-V.y)*r;V.w=nw;clampV();if(V.w>=1000){V.x=0;V.y=0}redraw()};
+const toSvg=(cx,cy)=>{const b=document.getElementById("cv").getBoundingClientRect();return[V.x+(cx-b.left)/b.width*V.w,V.y+(cy-b.top)/b.height*V.h]};
+const cv=document.getElementById("cv"),ptrs=new Map();let moved=0,pinch=0;
+cv.addEventListener("wheel",e=>{e.preventDefault();const[px,py]=toSvg(e.clientX,e.clientY);zoomAt(Math.exp(-e.deltaY*.0015),px,py)},{passive:false});
+cv.addEventListener("dblclick",e=>{const[px,py]=toSvg(e.clientX,e.clientY);zoomAt(2,px,py)});
+cv.addEventListener("pointerdown",e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+window.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId))return;const old=ptrs.get(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);const b=cv.getBoundingClientRect();
+if(ptrs.size===2){const[a,c]=[...ptrs.values()];const d=Math.hypot(a[0]-c[0],a[1]-c[1]);if(pinch){const[px,py]=toSvg((a[0]+c[0])/2,(a[1]+c[1])/2);zoomAt(d/pinch,px,py)}pinch=d;moved=99;return}
+const dx=e.clientX-old[0],dy=e.clientY-old[1];moved+=Math.abs(dx)+Math.abs(dy);if(moved<5)return;document.getElementById("chart").classList.add("drag");V.x-=dx/b.width*V.w;V.y-=dy/b.height*V.h;clampV();const sv=document.getElementById("wsv");sv&&sv.setAttribute("viewBox",`${V.x} ${V.y} ${V.w} ${V.h}`)});
+const up=e=>{if(!ptrs.delete(e.pointerId))return;if(ptrs.size<2)pinch=0;document.getElementById("chart").classList.remove("drag")};
+window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
+cv.addEventListener("click",e=>{if(moved>=5){e.stopPropagation();e.preventDefault()}},true);
+document.getElementById("zi").onclick=()=>zoomAt(1.6,V.x+V.w/2,V.y+V.h/2);
+document.getElementById("zo").onclick=()=>zoomAt(1/1.6,V.x+V.w/2,V.y+V.h/2);
+document.getElementById("zr").onclick=()=>{V.x=0;V.y=0;V.w=1000;V.h=650;redraw()};
+const all=()=>{drawWorld();drawPanel();drawList()};
+const pick=(z,i)=>{S.zone=z;S.npc=i==null?null:+i;drawWorld();drawPanel();if(S.npc!=null){const n=document.getElementById("n"+S.npc);n&&n.scrollIntoView({block:"nearest",behavior:"smooth"})}};
+document.getElementById("profs").innerHTML=Object.entries(P).map(([k,v])=>`<button class="chip" data-p="${k}" aria-pressed="true"><i style="background:var(--${k})"></i>${v}</button>`).join("");
+document.getElementById("tiers").insertAdjacentHTML("afterbegin",Object.entries(TN).map(([k,v])=>`<button class="chip" data-t="${k}" aria-pressed="true">${k==="A"?'<i style="background:var(--gold)"></i>':""}${v} · ${{J:75,E:125,A:200}[k]} rep</button>`).join("")+`<span class="sep"></span>`);
+document.addEventListener("click",e=>{const c=e.target.closest(".chip");if(c){const set=c.dataset.p?S.p:S.t,k=c.dataset.p||c.dataset.t;set.has(k)?set.delete(k):set.add(k);c.setAttribute("aria-pressed",set.has(k));all();return}
+const pin=e.target.closest(".pin");if(pin){pick(pin.dataset.z||S.zone,pin.dataset.i);return}
+const zb=e.target.closest(".zone,button.z");if(zb){pick(zb.dataset.z,zb.dataset.i);if(zb.matches("button.z"))document.getElementById("chart").scrollIntoView({behavior:"smooth"});return}
+if(e.target.id==="rmimg"){setImg(S.zone,null);drawPanel();return}
+const cp=e.target.closest(".copy");if(cp){const t=cp.dataset.way;navigator.clipboard?.writeText(t).then(()=>{cp.textContent="Copied"},()=>{cp.textContent=t}).finally(()=>setTimeout(()=>cp.textContent="Copy /way",1800))}});
+document.addEventListener("keydown",e=>{const z=e.target.closest&&e.target.closest(".zone");if(z&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(z.dataset.z)}});
+document.getElementById("rows").addEventListener("change",e=>{const id=e.target.dataset.id;if(!id)return;if(e.target.checked)done[id]=1;else delete done[id];save();e.target.closest("tr").className=e.target.checked?"done":""});
+document.getElementById("q").addEventListener("input",e=>{S.q=e.target.value.trim().toLowerCase();if(S.q){const m=W.find(vis);if(m)S.zone=m.zone}all()});
+all();
+}
+</script>
+</body>
+</html>
