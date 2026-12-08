@@ -1,11 +1,15 @@
 name: Package and release the WritMap addon
 
-# Push a tag like v0.1.1 to build WritMap.zip, publish it as a GitHub release,
-# and upload it to CurseForge (once the CF_API_TOKEN secret and project ID are set).
+# Every push that changes the addon builds WritMap.zip (downloadable from the run's
+# artifacts) and, once the CF_API_TOKEN secret and the TOC's X-Curse-Project-ID are set,
+# uploads it to CurseForge as an alpha build. A pushed tag like v0.2.0 makes a full
+# release and also a GitHub release.
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    paths: ["addon/**", ".github/workflows/release.yml"]
+    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -22,4 +26,8 @@ jobs:
           fetch-depth: 0
       - uses: BigWigsMods/packager@v2
         with:
-          args: -t addon/WritMap -g forever
+          args: -t addon/WritMap -g forever -r ${{ github.workspace }}/.release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WritMap
+          path: .release/WritMap/
