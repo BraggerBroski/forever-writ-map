@@ -1,32 +1,36 @@
 name: Package and release the WritMap addon
 
-# Every push that changes the addon builds WritMap.zip (downloadable from the run's
-# artifacts) and, once the CF_API_TOKEN secret and the TOC's X-Curse-Project-ID are set,
-# uploads it to CurseForge as an alpha build. A pushed tag like v0.2.0 makes a full
-# release and also a GitHub release.
+# Every push that changes the addon builds WritMap.zip (download it from the run's
+# "WritMap" artifact). Once the CF_API_TOKEN secret is set and the TOC files carry
+# "## X-Curse-Project-ID: <id>", each build is also uploaded to CurseForge as a beta.
 on:
   push:
     branches: [main]
     paths: ["addon/**", ".github/workflows/release.yml"]
-    tags: ["v*"]
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   release:
     runs-on: ubuntu-latest
     env:
       CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      # The packager wants the addon at the root of a git checkout, so give it one.
+      - name: Stage addon as its own repository
+        run: |
+          VERSION="v0.1.${{ github.run_number }}-beta"
+          mkdir -p "$RUNNER_TEMP/WritMap"
+          cp -r addon/WritMap/. "$RUNNER_TEMP/WritMap/"
+          cd "$RUNNER_TEMP/WritMap"
+          git init -q -b main
+          git -c user.name=ci -c user.email=ci@localhost add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "WritMap $VERSION"
+          git tag "$VERSION"
+          echo "ADDON_DIR=$RUNNER_TEMP/WritMap" >> "$GITHUB_ENV"
       - uses: BigWigsMods/packager@v2
         with:
-          args: -t addon/WritMap -g forever -r ${{ github.workspace }}/.release
+          args: -t ${{ env.ADDON_DIR }} -g forever -r ${{ github.workspace }}/.release
       - uses: actions/upload-artifact@v4
         with:
           name: WritMap
